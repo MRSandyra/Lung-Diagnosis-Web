@@ -1,349 +1,143 @@
-# 🫁 Lung Disease Detection System — Deep Learning (DenseNet-169)
+# Prototipe Riset Analisis Citra Rontgen Dada
 
-A web-based system for diagnosing lung diseases from chest X-ray images and patient symptoms using a **DenseNet-169** deep learning model. The system integrates a **Laravel (PHP)** backend with a **Flask (Python)** microservice that runs the TensorFlow/Keras model.
+Proyek ini adalah prototipe riset untuk mengeksplorasi pemrosesan citra rontgen dada dan gejala menggunakan aplikasi web Laravel serta model multimodal DenseNet-169 melalui Flask.
 
----
+> **Peringatan penggunaan:** Ini adalah **prototipe riset, bukan alat diagnosis**. Hasil model tidak divalidasi untuk penggunaan klinis, tidak boleh digunakan untuk mengambil keputusan medis, dan tidak menggantikan penilaian tenaga kesehatan. Skor keluaran bukan kepastian diagnosis.
 
-## ✨ Features
+## Isi proyek
 
-- **User authentication** — register, login, logout via a custom `AuthController` (session-based); Laravel Breeze is not installed, and Sanctum is present in `composer.json` but unused by this flow.
-- **X-ray image upload** — JPG/PNG up to 5MB with validation and preview.
-- **Symptom selection** from a predefined list (batuk, sesak napas, nyeri dada, dll).
-- **Multimodal diagnosis** combining image + symptoms via a trained DenseNet-169 model.
-- **Real-time prediction** using a Flask API that returns probabilities for 11 lung conditions:
-  - Cardiomegaly, Infiltration, Effusion, Fibrosis, Consolidation, Emphysema, Atelectasis, Bronchitis, Mass, Pneumothorax, Bronkiektasis.
-- **Result display** with diagnosis (threshold ≥ 0.5) and probability scores.
-- **User dashboard** with diagnosis history for logged-in users.
-- **Data persistence** using MySQL/PostgreSQL via Eloquent ORM.
-- **Test functional endpoint** to verify Flask API integration.
+- `app/`, `resources/`, `routes/`: aplikasi Laravel dan antarmukanya.
+- `deep-learning-model/predict.py`: layanan Flask untuk menerima citra dan gejala.
+- `deep-learning-model/multimodal_medical_v3_auc0.7586_20250805_134028.h5`: berkas bobot model yang disertakan.
+- `deep-learning-model/evaluate_model.py`: skrip contoh untuk menghasilkan skor pada empat citra contoh.
+- `deep-learning-model/evaluation_results.csv`: keluaran contoh dari skrip tersebut.
 
----
+Model menerima citra 224×224 RGB dan 13 fitur gejala, lalu mengembalikan skor untuk 11 label. Antarmuka menandai skor ≥ 0,5 sebagai melewati ambang teknis; itu pengaturan implementasi, bukan ambang klinis tervalidasi, dan API hanya mengirimkan skor.
 
-## 🧠 Model Architecture
+## Bukti evaluasi yang tersedia
 
-| Attribute        | Detail                                                                 |
-|------------------|------------------------------------------------------------------------|
-| **Base model**   | DenseNet-169 pre-trained on ImageNet                                   |
-| **Image input**  | Chest X-ray image (224×224 RGB)                                        |
-| **Symptom input**| 13 binary features (e.g., Batuk, Sesak_napas, Demam, dll)             |
-| **Output**       | 11-class softmax probabilities                                          |
-| **Model file**   | `multimodal_medical_v3_auc0.7586_20250805_134028.h5` (AUC: 0.7586)   |
-| **API format**   | Multipart form data with `xray_image` and `symptoms[]` fields          |
+Berkas `evaluation_results.csv` berisi 44 skor keluaran: 11 label untuk masing-masing dari empat citra contoh (`1.png`–`4.png`) dengan kombinasi gejala yang ditentukan dalam `evaluate_model.py`. Ini menunjukkan bahwa skrip contoh menghasilkan keluaran untuk citra-citra tersebut; ini **bukan** evaluasi kinerja diagnostik.
 
----
+Repositori tidak menyertakan label acuan/ground truth untuk citra uji, pembagian data latih-validasi-uji, protokol evaluasi, maupun laporan metrik yang dapat direproduksi. Angka AUC 0,7586 hanya muncul pada nama berkas model; tanpa artefak dan metodologi pendukung, angka tersebut **belum dapat diverifikasi** dan tidak boleh ditafsirkan sebagai bukti akurasi klinis. Untuk mengklaim kinerja, diperlukan evaluasi pada data uji independen berlabel dengan metodologi dan metrik yang dilaporkan secara transparan.
 
-## 🛠️ Tech Stack
+## Persyaratan
 
-| Layer            | Technologies                                                                      |
-|------------------|-----------------------------------------------------------------------------------|
-| **Backend**      | Laravel 9 (PHP 8.0.2+), Eloquent ORM, Blade Templates                            |
-| **Frontend**     | Vite, Axios, Bootstrap                                                            |
-| **API Gateway**  | Laravel HTTP Client (Guzzle) → Flask                                              |
-| **Deep Learning**| Python 3.8+, TensorFlow 2.x, Keras, Pillow, Flask                                |
-| **Database**     | MySQL / PostgreSQL / SQLite (configurable via `.env`)                             |
-| **Web Server**   | Laravel Artisan (dev) or Nginx/Apache (production)                                |
+- PHP 8.0.2 atau lebih baru dengan ekstensi Laravel yang diperlukan, Composer, Node.js dan npm.
+- Python 3.8 atau lebih baru serta pip. Versi TensorFlow harus kompatibel dengan platform dan berkas model `.h5` yang disertakan.
+- Model `.h5` di direktori `deep-learning-model/` (sudah disertakan dalam repositori).
+- Database hanya diperlukan untuk fitur yang menyimpan akun/riwayat. Pilih MySQL atau PostgreSQL dan sesuaikan `.env`.
 
----
+## Menyiapkan aplikasi
 
-## 📋 Prerequisites
+> Jalankan perintah dari direktori utama hasil clone/ekstrak repositori. Tidak diperlukan path mesin tertentu.
 
-Pastikan dependensi berikut sudah terinstall:
+1. Pasang dependensi PHP dan JavaScript:
 
-- **PHP** >= 8.0.2 dengan ekstensi: `BCMath`, `Ctype`, `Fileinfo`, `JSON`, `Mbstring`, `OpenSSL`, `PDO`, `Tokenizer`, `XML`
-- **Composer** — PHP dependency manager
-- **Node.js** & **NPM** — untuk Vite asset compilation
-- **Python** >= 3.8 dengan `pip`
-- **Database** — MySQL 5.7+ / PostgreSQL 10+ / SQLite 3
-- **Git** (opsional)
+   ```sh
+   composer install
+   npm install
+   npm run build
+   ```
 
----
+2. Buat konfigurasi lokal Laravel:
 
-## 🚀 Instalasi
+   ```sh
+   cp .env.example .env
+   php artisan key:generate
+   php artisan migrate
+   ```
 
-### 1. Clone atau ekstrak project
+   Di Windows PowerShell, gunakan `Copy-Item .env.example .env` sebagai pengganti `cp`. Atur `APP_URL`, kredensial database, dan `MODEL_API_TOKEN` pada `.env`. Ganti nilai token contoh dengan rahasia acak panjang; nilai yang sama harus dipasang pada proses Flask. Migrasi ini ditujukan untuk database baru. Untuk database lama yang sudah menjalankan migrasi users sebelumnya, siapkan migrasi konversi data secara terpisah atau gunakan database baru setelah mencadangkan data.
 
-```bash
-cd D:/backup/1/lung-diagnosis   # sesuaikan dengan root project Anda
-```
+3. Siapkan layanan model pada terminal terpisah:
 
-### 2. Install dependensi PHP
+   ```sh
+   cd deep-learning-model
+   python -m venv .venv
+   ```
 
-```bash
-composer install
-```
+   Aktifkan lingkungan virtual:
 
-### 3. Install dependensi JavaScript & build assets
+   ```sh
+   # macOS/Linux
+   source .venv/bin/activate
+   # Windows PowerShell
+   .venv\Scripts\Activate.ps1
+   ```
 
-```bash
-npm install
-npm run build   # atau npm run dev untuk development
-```
+   Pasang dependensi layanan:
 
-### 4. Konfigurasi environment
+   ```sh
+   python -m pip install --upgrade pip
+   python -m pip install tensorflow flask pillow numpy
+   ```
 
-Salin file environment dan generate application key:
+   Atur `MODEL_API_TOKEN` di terminal Flask dengan nilai yang sama seperti di `.env` Laravel:
 
-```bash
-cp .env.example .env
-php artisan key:generate
-```
+   ```sh
+   # macOS/Linux
+   export MODEL_API_TOKEN='nilai-rahasia-yang-sama-dengan-env-laravel'
+   # Windows PowerShell
+   $env:MODEL_API_TOKEN = 'nilai-rahasia-yang-sama-dengan-env-laravel'
+   ```
 
-Edit `.env` untuk mengkonfigurasi database:
+   Pastikan berkas model `.h5` berada di direktori yang sama dengan `predict.py` (secara default sudah demikian), lalu jalankan:
 
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=lung_diagnosis
-DB_USERNAME=root
-DB_PASSWORD=
-```
+   ```sh
+   python predict.py
+   ```
 
-Sesuaikan juga `APP_NAME`, `APP_URL`, dan variabel lainnya.
+   Flask menerima koneksi pada port `5000`.
 
-### 5. Jalankan migrasi database
+4. Kembali ke direktori utama repositori di terminal lain, lalu jalankan server Laravel:
 
-```bash
-php artisan migrate
-```
+   ```sh
+   php artisan serve
+   ```
 
-> **Catatan:** Migrasi bawaan hanya membuat tabel default Laravel, dan skema `users` bawaan tidak cocok dengan `User` model (model mengharapkan primary key `user_id` dan kolom `username`, bukan `id`/`name` default). Anda perlu menyesuaikan/membuat migrasi untuk:
-> - `users` — sesuaikan ke `user_id` (PK), `username`, `email`, `password`, `created_at`
-> - `diagnosis` (diagnosis_id, user_id, diagnosis_date, dll) — nama tabel tunggal, sesuai `App\Models\Diagnosis`
-> - `diagnosis_label` (label_id, diagnosis_id, label_name, label_cscore) — sesuai `App\Models\DiagnosisLabel`
-> - `diagnosis_symptom` (symptom_id, diagnosis_id, symptom_name) — sesuai `App\Models\DiagnosisSymptom`
->
-> Jika belum ada, jalankan `php artisan make:migration create_diagnosis_table` dan definisikan skemanya sesuai model di `app/Models/`.
+   Buka alamat yang ditampilkan Artisan, biasanya `http://127.0.0.1:8000`.
 
-### 6. Setup environment Python (Flask API)
+### Penyimpanan citra dan retensi
 
-```bash
-cd deep-learning-model
+Citra baru disimpan di disk privat `storage/app/private`, tidak memiliki URL publik, dan hanya dapat disajikan melalui route yang memeriksa login serta sesi pengunggah. Masa retensi bawaan adalah 24 jam (`XRAY_RETENTION_HOURS`). Untuk penghapusan otomatis, atur scheduler host agar menjalankan `php artisan schedule:run` dari root proyek setiap menit; Laravel menjalankan `xray:prune` setiap jam. Di lingkungan lokal, `php artisan xray:prune` dapat dijalankan manual. Sebelum memperbarui instalasi lama, hapus atau pindahkan secara aman citra lama dari `storage/app/public/uploads` dan nonaktifkan symlink `public/storage` lama agar unggahan terdahulu tidak tetap terbuka.
 
-# Buat virtual environment (disarankan)
-python -m venv venv
-source venv/bin/activate      # Linux/Mac
-venv\Scripts\activate         # Windows
+### Batas unggahan dan akses layanan
 
-# Install dependensi
-pip install tensorflow flask pillow numpy
-```
-
-> Pastikan file model `multimodal_medical_v3_auc0.7586_20250805_134028.h5` berada di direktori yang sama dengan `predict.py`.
-
-### 7. Buat storage link
-
-```bash
-php artisan storage:link
-```
-
----
-
-## ▶️ Menjalankan Aplikasi
-
-Jalankan **dua service** secara bersamaan di terminal terpisah:
-
-### Terminal 1 — Flask API (deep learning model)
-
-```bash
-cd deep-learning-model
-python predict.py
-```
-
-Flask server akan berjalan di `http://127.0.0.1:5000`. Output yang diharapkan:
-
-```
- * Running on http://0.0.0.0:5000
-```
-
-### Terminal 2 — Laravel development server
-
-```bash
-php artisan serve
-```
-
-Laravel app akan berjalan di `http://127.0.0.1:8000`.
-
-### Buka di browser
-
-👉 [http://127.0.0.1:8000](http://127.0.0.1:8000)
-
----
-
-## 🧪 Alur Penggunaan
-
-1. **Register** akun baru atau **login**.
-2. Di halaman utama, **upload** gambar chest X-ray (JPG/PNG, maks 5MB).
-3. Sistem mengarahkan ke halaman pemilihan gejala (`/symptom`).
-4. **Pilih gejala** yang relevan (boleh lebih dari satu).
-5. **Submit** — sistem akan:
-   - Mengirim gambar + gejala ke Flask API (`/predict`)
-   - Menerima probabilitas dan diagnosis dengan confidence ≥ 0.5
-   - Menyimpan hasil ke database (jika sudah login)
-   - Menampilkan hasil di halaman `/result`
-6. Kunjungi **User Dashboard** (`/user`) untuk melihat riwayat diagnosis.
-
----
-
-## 🔗 Daftar Route
-
-| Method | URI               | Controller Method                        | Keterangan                         |
-|--------|-------------------|------------------------------------------|------------------------------------|
-| GET    | `/`               | `home` view                              | Halaman utama (form upload)        |
-| GET    | `/login`          | `AuthController@showLogin`               | Halaman login                      |
-| POST   | `/login`          | `AuthController@login`                   | Autentikasi pengguna               |
-| GET    | `/register`       | `AuthController@showRegister`            | Halaman registrasi                 |
-| POST   | `/register`       | `AuthController@register`                | Buat akun baru                     |
-| POST   | `/upload`         | `DiagnosisController@uploadXray`         | Upload gambar X-ray                |
-| GET    | `/symptom`        | `DiagnosisController@showSymptomForm`    | Form pemilihan gejala              |
-| POST   | `/diagnosis`      | `DiagnosisController@processDiagnosis`   | Proses diagnosis                   |
-| GET    | `/result`         | `DiagnosisController@showResult`         | Tampilkan hasil diagnosis          |
-| GET    | `/user`           | `DiagnosisController@showUserDashboard`  | Dashboard & riwayat pengguna       |
-| GET    | `/test-functional`| `DiagnosisController@testFunctional`     | Uji integrasi Flask API            |
-
----
-
-## 🗂️ Struktur Project
-
-```
-lung-diagnosis/
-├── app/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   │   ├── DiagnosisController.php   # Logika utama: memanggil Flask API
-│   │   │   ├── AuthController.php
-│   │   │   └── UserController.php
-│   │   └── Kernel.php
-│   └── Models/                           # Eloquent models (User, Diagnosis, dll)
-├── config/
-│   └── app.php                           # Konfigurasi app (timezone = UTC)
-├── database/
-│   └── migrations/                       # Schema migrations
-├── deep-learning-model/                  # ⚠️ Python microservice
-│   ├── predict.py                        # Flask API endpoint
-│   ├── multimodal_medical_v3_auc0.7586_20250805_134028.h5
-│   ├── evaluate_model.py                 # Script evaluasi (opsional)
-│   └── test_images/                      # Sample gambar untuk testing
-├── public/
-│   └── storage/                          # Symlink ke storage/app/public/uploads
-├── resources/
-│   └── views/                            # Blade templates (home, symptom, result, user)
-├── routes/
-│   ├── web.php                           # Web routes
-│   └── api.php                           # API routes (auth:sanctum)
-├── storage/
-│   └── app/public/uploads/               # Gambar X-ray yang diupload
-├── .env                                  # Environment variables
-├── composer.json                         # PHP dependencies
-├── package.json                          # Node dependencies (Vite)
-└── artisan                               # Laravel CLI
-```
-
----
-
-## ⚙️ Detail Konfigurasi
-
-### Mapping Gejala (Form → Model)
-
-`DiagnosisController` memetakan nama gejala dari form (Bahasa Indonesia) ke key yang diharapkan model:
-
-| Form Field (Indonesia) | Model Key                   |
-|------------------------|-----------------------------|
-| `batuk`                | `Batuk`                     |
-| `sesak_napas`          | `Sesak_napas`               |
-| `nyeri_dada`           | `Nyeri_dada`                |
-| `demam`                | `Demam`                     |
-| `lemas`                | `Kelelahan_penurunan_bb`    |
-| `batuk_darah`          | `Batuk_darah`               |
-| `mual`                 | `Kembung_perut`             |
-| ...dan lainnya         | (lihat `$symptomMapping`)   |
-
-Mapping lengkap tersedia di `private $symptomMapping` dalam `DiagnosisController.php`.
-
-### Flask API Endpoint
-
-| Atribut           | Detail                                      |
-|-------------------|---------------------------------------------|
-| **URL**           | `http://127.0.0.1:5000/predict`             |
-| **Method**        | `POST`                                      |
-| **Content-Type**  | `multipart/form-data`                       |
-| **Fields**        | `xray_image` (file), `symptoms[]` (array)   |
-
-**Contoh response:**
-
-```json
-{
-  "diagnosis": ["Cardiomegaly", "Effusion"],
-  "probabilities": {
-    "Cardiomegaly": 0.87,
-    "Infiltration": 0.12,
-    "Effusion": 0.73,
-    "..."
-  }
-}
-```
-
----
-
-## 🧪 Testing Flask API Secara Mandiri
-
-**Menggunakan curl:**
-
-```bash
+Validasi browser, Laravel, dan Flask membatasi satu citra ke 5 MiB. Pastikan PHP `upload_max_filesize` sekurangnya `5M` dan `post_max_size` sekurangnya `7M`, serta batas request pada reverse proxy sekurangnya `7M`. Route login/registrasi dibatasi 5 permintaan/menit, unggah 10 permintaan/menit, dan inferensi 5 permintaan/menit per IP. Unggah, inferensi, penyajian citra, dashboard, dan ubah profil memerlukan login; endpoint uji fungsional publik telah dihapus. Flask hanya bind ke `127.0.0.1`, memerlukan token internal, membatasi request body, dan hanya menerima fitur gejala yang dikenal. Konfigurasi ini untuk prototipe lokal; jangan paparkan layanan Flask atau gunakan aplikasi di jaringan publik tanpa pengamanan dan peninjauan deployment lebih lanjut.
+
+### Migrasi database
+
+Migrasi sekarang menyediakan `users` dengan `user_id`/`username` dan tabel `diagnosis`, `diagnosis_label`, serta `diagnosis_symptom` untuk instalasi baru. Pada database lama yang sudah mencatat migrasi users, perubahan berkas migrasi lama tidak diterapkan ulang otomatis. Cadangkan data dan gunakan migrasi konversi yang sesuai sebelum mengalihkan database tersebut.
+
+## Memeriksa API dan contoh keluaran
+
+Dengan layanan Flask berjalan, uji satu citra dari direktori utama repositori:
+
+```sh
 curl -X POST http://127.0.0.1:5000/predict \
-  -F "xray_image=@/path/to/chest_xray.jpg" \
+  -H "X-Model-Token: $MODEL_API_TOKEN" \
+  -F "xray_image=@deep-learning-model/test_images/1.png" \
   -F "symptoms[]=Batuk" \
-  -F "symptoms[]=Sesak_napas"
+  -F "symptoms[]=Demam"
 ```
 
-**Menggunakan endpoint bawaan Laravel:**
+Untuk mengulang pembuatan CSV contoh, dari direktori `deep-learning-model/` jalankan:
 
+```sh
+python evaluate_model.py
 ```
-GET /test-functional
-```
 
-Endpoint ini mengirimkan sample image (`storage/app/public/sample_1.png`) dengan gejala yang telah ditentukan, kemudian menyimpan hasilnya ke `storage/app/public/test-functional-result.csv`.
+Perintah ini menimpa `evaluation_results.csv`. Skrip memakai empat citra contoh dan gejala yang ditetapkan di dalam kode. Karena tidak ada label acuan, skrip hanya mencatat skor model; skrip tidak menghitung accuracy, precision, recall, F1, atau AUC.
 
----
+## Alur aplikasi
 
-## 🐛 Troubleshooting
+1. Unggah citra JPG/PNG (maksimum 5 MiB).
+2. Pilih fitur gejala yang dikirim tanpa penggabungan alias; nama masukan sesuai dengan daftar fitur kode model. Kesesuaian semantik terhadap data pelatihan belum terdokumentasi.
+3. Laravel meneruskan citra dan fitur ke Flask lokal di `http://127.0.0.1:5000/predict` menggunakan token internal.
+4. Antarmuka menampilkan skor keluaran model, bukan diagnosis atau probabilitas klinis.
 
-### 1. Flask API tidak dapat diakses
-- Pastikan Python server berjalan di port `5000`.
-- Periksa firewall atau masalah CORS.
-- URL Flask di `DiagnosisController.php` di-hardcode sebagai `http://127.0.0.1:5000/predict`. Ubah jika diperlukan.
+Alamat layanan Flask dapat diatur melalui `MODEL_API_URL` pada `.env` Laravel.
 
-### 2. File model tidak ditemukan
-- Flask script mengharapkan file `multimodal_medical_v3_auc0.7586_20250805_134028.h5` di direktori yang sama.
-- Verifikasi nama dan path file.
+## Lisensi dan penggunaan model
 
-### 3. Gambar X-ray tidak tampil di halaman result
-- Jalankan `php artisan storage:link` untuk membuat symbolic link dari `public/storage` ke `storage/app/public`.
-- Pastikan file yang diupload ada di `storage/app/public/uploads/`.
-
-### 4. Error database
-- Jalankan `php artisan migrate` untuk membuat semua tabel yang diperlukan.
-- Jika tabel diagnosis belum ada, buat secara manual via migrations.
-
-### 5. Error "Gagal menerima respon dari model Python"
-- Cek Laravel logs: `storage/logs/laravel.log`
-- Verifikasi output Flask API (jalankan `python predict.py` dan amati console).
-
----
-
-## 📄 Lisensi
-
-Project ini dilisensikan di bawah **MIT License** (sesuai `composer.json`). Model deep learning bersifat proprietary dan digunakan untuk keperluan riset/demo.
-
----
-
-## 👥 Kontributor
-
-**Muhammad Rizky Sandyra** — dibangun sebagai bagian dari proyek riset deteksi penyakit paru-paru.
-
----
-
-> **Last updated:** May 2026  
-> **Laravel Version:** 9.x  
-> **Python Version:** 3.8+  
-> **Model Architecture:** DenseNet-169 (Multimodal)
+Kode aplikasi mencantumkan lisensi MIT di `composer.json`. Status lisensi dan izin distribusi berkas model perlu diperiksa secara terpisah; lisensi kode tidak otomatis mencakup model atau data.

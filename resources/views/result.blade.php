@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Hasil Diagnosis</title>
+    <title>Skor Keluaran Model</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body {
@@ -167,56 +167,25 @@
 
     <!-- Gambar X-ray -->
     <div class="image-box">
-        @if(isset($xrayPath) && $xrayPath)
-            @php
-                // Debug path untuk memastikan path benar
-                $fullImagePath = asset('storage/' . $xrayPath);
-                $fileExists = file_exists(public_path('storage/' . $xrayPath));
-            @endphp
-            
-            @if($fileExists)
-                <img src="{{ $fullImagePath }}" alt="X-ray Image">
-            @else
-                <div class="text-center p-4">
-                    <span class="text-muted">Gambar X-ray tidak dapat dimuat</span><br>
-                    <small class="text-danger">Path: storage/{{ $xrayPath }}</small><br>
-                    <small class="text-info">Full URL: {{ $fullImagePath }}</small>
-                </div>
-            @endif
+        @if(isset($xrayUrl))
+            <img src="{{ $xrayUrl }}" alt="Citra X-ray privat">
         @else
             <span class="text-muted">Citra X-ray tidak tersedia</span>
         @endif
     </div>
 
-    <!-- Interpretasi Klinis -->
     <div class="result-box">
-        <h5>Interpretasi Klinis</h5>
-        @if(isset($diagnosis) && count($diagnosis))
-            @if(count($diagnosis) == 1 && $diagnosis[0] == '')
-                <div class="alert alert-info">
-                    <strong>Informasi:</strong> Berdasarkan analisis, tidak ditemukan indikasi kuat terhadap penyakit tertentu. 
-                    Namun, silakan lihat tabel probabilitas di bawah untuk detail lebih lanjut.
-                </div>
-            @else
-                <ul class="diagnosis-list">
-                    @foreach($diagnosis as $disease)
-                        @if($disease != '')
-                            <li><strong>{{ $disease }}</strong></li>
-                        @endif
-                    @endforeach
-                </ul>
-                @if(count($diagnosis) <= 3)
-                    <div class="alert alert-warning mt-3">
-                        <small><strong>Catatan:</strong> Diagnosis di atas adalah 3 kemungkinan tertinggi berdasarkan analisis AI. 
-                        Konsultasikan dengan dokter untuk diagnosis yang akurat.</small>
-                    </div>
-                @endif
-            @endif
+        <h5>Skor Keluaran Model</h5>
+        <div class="alert alert-warning" role="alert">
+            <strong>Prototipe riset — bukan alat diagnosis.</strong>
+            Skor ini adalah keluaran model yang belum terbukti terkalibrasi sebagai probabilitas klinis.
+            Skor dan label tidak menunjukkan ada atau tidaknya penyakit, dan tidak boleh digunakan untuk keputusan medis.
+        </div>
+        @if(!empty($labelsAtThreshold))
+            <p>Label dengan skor model ≥ 0,5 (ambang teknis prototipe, bukan ambang klinis):</p>
+            <ul>@foreach($labelsAtThreshold as $label)<li>{{ $label }}</li>@endforeach</ul>
         @else
-            <div class="alert alert-info">
-                <strong>Informasi:</strong> Tidak ada diagnosis dengan tingkat kepercayaan tinggi. 
-                Silakan periksa tabel probabilitas untuk detail lebih lanjut.
-            </div>
+            <p>Tidak ada label yang mencapai ambang teknis 0,5. Ini bukan bukti bahwa seseorang bebas dari penyakit.</p>
         @endif
     </div>
 
@@ -237,38 +206,25 @@
         </div>
     @endif
 
-    <!-- Tabel Probabilitas -->
-    @if(isset($probabilities) && is_array($probabilities) && count($probabilities))
+    @if(isset($scores) && is_array($scores) && count($scores))
         <div class="result-box">
-            <h5>Probabilitas Tiap Penyakit</h5>
+            <h5>Skor model per label</h5>
             <div class="table-responsive">
                 <table class="table table-bordered prob-table">
                     <thead>
                         <tr>
-                            <th>No</th>
-                            <th>Penyakit</th>
-                            <th>Probabilitas</th>
+                            <th>Label model</th>
+                            <th>Skor keluaran (skala 0–1)</th>
                         </tr>
                     </thead>
                     <tbody>
-                    @php
-                        // Urutkan probabilitas dari yang tertinggi
-                        $sortedProbs = collect($probabilities)->sortDesc();
-                    @endphp
-                    @foreach($sortedProbs as $label => $score)
+                    @foreach($scores as $label => $score)
                         <tr>
-                            <td><strong>{{ $loop->iteration }}</strong></td>
                             <td><strong>{{ $label }}</strong></td>
                             <td>
-                                <strong>{{ number_format($score * 100, 2) }}%</strong>
+                                <strong>{{ number_format($score, 4) }}</strong>
                                 @if($score >= 0.5)
-                                    <span class="badge bg-danger ms-2">Tinggi</span>
-                                @elseif($score >= 0.3)
-                                    <span class="badge bg-warning text-dark ms-2">Sedang</span>
-                                @elseif($score >= 0.1)
-                                    <span class="badge bg-info ms-2">Rendah</span>
-                                @else
-                                    <span class="badge bg-success ms-2">Sangat Rendah</span>
+                                    <span class="badge bg-warning text-dark ms-2">Ambang teknis tercapai</span>
                                 @endif
                             </td>
                         </tr>
@@ -292,8 +248,7 @@
         <div class="alert alert-warning">
             <h6><strong>Disclaimer:</strong></h6>
             <p class="mb-0"><small>
-                Hasil diagnosis ini adalah prediksi dari sistem AI dan tidak menggantikan konsultasi medis profesional. 
-                Selalu konsultasikan kondisi kesehatan Anda dengan dokter yang kompeten untuk diagnosis dan pengobatan yang tepat.
+                Proyek ini hanya prototipe riset, bukan alat diagnosis. Keluaran model belum divalidasi atau dikalibrasi untuk penggunaan klinis dan tidak boleh digunakan untuk keputusan medis. Hubungi tenaga kesehatan untuk penilaian kesehatan.
             </small></p>
         </div>
     </div>

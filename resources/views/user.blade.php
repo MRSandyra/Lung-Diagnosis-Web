@@ -186,7 +186,7 @@
     <div class="profile-pic">
         {{ strtoupper(substr(Auth::user()->username ?? 'U', 0, 1)) }}
     </div>
-    <a href="{{ route('user.dashboard', ['view' => 'history']) }}" class="nav-link">Riwayat Diagnosis</a>
+    <a href="{{ route('user.dashboard', ['view' => 'history']) }}" class="nav-link">Riwayat skor model</a>
     <a href="{{ route('user.dashboard', ['view' => 'settings']) }}" class="nav-link">Profil Pengguna</a>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
@@ -219,8 +219,8 @@
             <form method="POST" action="{{ route('profile.update') }}">
                 @csrf
                 <div class="mb-3">
-                    <label for="name" class="form-label">Nama</label>
-                    <input type="text" id="name" name="name" value="{{ $user->name ?? '' }}" class="form-control" placeholder="Masukkan nama lengkap">
+                    <label for="username" class="form-label">Nama pengguna</label>
+                    <input type="text" id="username" name="username" value="{{ $user->username ?? '' }}" class="form-control" placeholder="Masukkan nama pengguna">
                 </div>
                 <div class="mb-3">
                     <label for="email" class="form-label">Email</label>
@@ -233,12 +233,12 @@
                 <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
             </form>
         @elseif($view === 'history')
-            <h5>Riwayat Diagnosis</h5>
+            <h5>Riwayat skor keluaran model</h5>
             @if($diagnoses->isEmpty())
                 <div class="no-history">
-                    <h6>Tidak ada riwayat diagnosis</h6>
-                    <p class="mb-0">Belum ada diagnosis yang pernah dilakukan. Silakan lakukan diagnosis terlebih dahulu.</p>
-                    <a href="{{ url('/') }}" class="btn btn-primary mt-3">Mulai Diagnosis</a>
+                    <h6>Belum ada skor tersimpan</h6>
+                    <p class="mb-0">Skor model tersimpan akan muncul di sini.</p>
+                    <a href="{{ url('/') }}" class="btn btn-primary mt-3">Kembali ke beranda</a>
                 </div>
             @else
                 <div class="list-group">
@@ -246,13 +246,13 @@
                         <div class="list-group-item">
                             <div class="d-flex justify-content-between align-items-start">
                                 <div>
-                                    <strong>{{ \Carbon\Carbon::parse($diagnosis->diagnosis_date)->format('d M Y, H:i') }}</strong><br>
+                                    <strong>{{ \Carbon\Carbon::parse($diagnosis->diagnosis_date)->format('d M Y') }}</strong><br>
                                     <div class="mt-2">
-                                        <span class="badge bg-primary me-2">Penyakit:</span>
-                                        {{ $diagnosis->labels->pluck('label_name')->join(', ') ?: 'Tidak terdeteksi' }}
+                                        <span class="badge bg-primary me-2">Skor model per label:</span>
+                                        {{ $diagnosis->labels->map(fn ($label) => $label->label_name . ' (' . number_format($label->label_cscore, 4) . ')')->join(', ') ?: 'Tidak ada skor tersimpan' }}
                                     </div>
                                     <div class="mt-1">
-                                        <span class="badge bg-secondary me-2">Gejala:</span>
+                                        <span class="badge bg-secondary me-2">Fitur masukan:</span>
                                         {{ $diagnosis->symptoms->pluck('symptom_name')->join(', ') ?: 'Tidak ada gejala' }}
                                     </div>
                                 </div>
@@ -261,6 +261,7 @@
                         </div>
                     @endforeach
                 </div>
+                <p class="text-muted mt-3">Riwayat ini berisi keluaran prototipe riset, bukan temuan atau diagnosis klinis.</p>
             @endif
         @else
             <div class="text-center">

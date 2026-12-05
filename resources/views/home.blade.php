@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Deteksi Penyakit Paru-Paru</title>
+  <title>Prototipe Riset Citra Rontgen</title>
   <style>
     body {
       margin: 0;
@@ -271,6 +271,11 @@
     {{ session('success') }}
 </div>
 @endif
+@if($errors->any())
+<div class="alert alert-danger" role="alert">
+    @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+</div>
+@endif
 
 <div class="top-bar">
   @auth
@@ -316,7 +321,8 @@
         </div>
       </div>
       
-      <p class="info-text" style="margin-top: 10px;">Supported formats: PNG, JPG<br>Maximum size: 25MB</p>
+      <p class="info-text" style="margin-top: 10px;">Format: PNG atau JPG<br>Maksimum: 5 MB<br>Citra disimpan privat dan dihapus otomatis setelah 24 jam.</p>
+      <p class="info-text">Login diperlukan untuk mengunggah dan memproses citra. Prototipe riset, bukan alat diagnosis. Jangan gunakan hasilnya untuk keputusan medis.</p>
       <button type="submit" class="upload-btn" id="uploadBtn">Upload</button>
     </form>
   </div>
@@ -383,9 +389,9 @@
       return false;
     }
     
-    // Validate file size (25MB)
-    if (file.size > 25 * 1024 * 1024) {
-      alert('File size must be less than 25MB');
+    // Validate file size (5 MiB, matching server validation)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Ukuran file maksimum 5 MiB');
       removeFile();
       return false;
     }

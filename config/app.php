@@ -70,6 +70,7 @@ return [
     */
 
     'timezone' => 'UTC',
+    'xray_retention_hours' => env('XRAY_RETENTION_HOURS', 24),
 
     /*
     |--------------------------------------------------------------------------

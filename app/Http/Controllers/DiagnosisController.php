@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 use App\Models\Diagnosis;
 use App\Models\DiagnosisLabel;
@@ -15,33 +17,32 @@ use App\Models\DiagnosisSymptom;
 
 class DiagnosisController extends Controller
 {
+    private function xrayExpired($uploadedAt)
+    {
+        return !$uploadedAt || now()->diffInHours($uploadedAt) >= (int) config('app.xray_retention_hours', 24);
+    }
+
     // Mapping gejala dari form ke format yang dikenali Flask
-    private $symptomMapping = [
-        'batuk' => 'Batuk',
-        'sesak_napas' => 'Sesak_napas',
-        'nyeri_dada' => 'Nyeri_dada',
-        'demam' => 'Demam',
-        'lemas' => 'Kelelahan_penurunan_bb',
-        'batuk_berdahak' => 'Batuk',
-        'penurunan_bb' => 'Kelelahan_penurunan_bb',
-        'mual' => 'Kembung_perut',
-        'berkeringat_malam' => 'Kelelahan_penurunan_bb',
-        'batuk_darah' => 'Batuk_darah',
-        'dada_tertekan' => 'Nyeri_dada',
-        'napas_cepat' => 'Sesak_napas'
+    private $modelSymptoms = [
+        'Batuk', 'Sesak_napas', 'Nyeri_dada', 'Demam', 'Wheezing', 'Sianosis',
+        'Penurunan_suara_napas', 'Palpitasi', 'Edema', 'Kelelahan_penurunan_bb',
+        'Batuk_darah', 'Suara_usus_dada', 'Kembung_perut'
     ];
 
     public function showSymptomForm(Request $request)
     {
         $xrayPath = $request->session()->get('xray_image_path');
+        $uploadedAt = $request->session()->get('xray_uploaded_at');
         $xrayOriginalName = $request->session()->get('xray_original_name');
 
-        if (!$xrayPath) {
+        if (!$xrayPath || $this->xrayExpired($uploadedAt) || !Storage::disk('private')->exists($xrayPath)) {
+            if ($xrayPath) Storage::disk('private')->delete($xrayPath);
+            $request->session()->forget(['xray_image_path', 'xray_uploaded_at', 'xray_original_name']);
             return redirect('/')->withErrors(['xray_image' => 'Silakan unggah X-ray terlebih dahulu.']);
         }
 
         return view('symptom', [
-            'xrayPath' => $xrayPath,
+            'xrayUrl' => route('xray.view', ['filename' => basename($xrayPath)]),
             'xrayOriginalName' => $xrayOriginalName
         ]);
     }
@@ -53,11 +54,14 @@ class DiagnosisController extends Controller
         ]);
 
         $image = $request->file('xray_image');
+        $previousPath = $request->session()->get('xray_image_path');
+        if ($previousPath) Storage::disk('private')->delete($previousPath);
         $originalName = $image->getClientOriginalName();
-        $path = $image->store('uploads', 'public');
+        $path = $image->storeAs('xray-uploads', Str::uuid().'.'.$image->extension(), 'private');
 
         // Simpan path gambar dan nama asli di session
         $request->session()->put('xray_image_path', $path);
+        $request->session()->put('xray_uploaded_at', now()->toIso8601String());
         $request->session()->put('xray_original_name', $originalName);
 
         // Arahkan ke form input gejala dengan pesan sukses
@@ -70,40 +74,37 @@ class DiagnosisController extends Controller
         
         // Validasi input
         $request->validate([
-            'symptoms' => 'nullable|array'
+            'symptoms' => 'nullable|array|max:13',
+            'symptoms.*' => ['string', 'distinct', function ($attribute, $value, $fail) {
+                if (!in_array($value, $this->modelSymptoms, true)) {
+                    $fail('Fitur gejala tidak valid.');
+                }
+            }]
         ]);
 
         // Ambil path gambar X-ray dan nama asli dari session
         $path = $request->session()->get('xray_image_path');
+        $uploadedAt = $request->session()->get('xray_uploaded_at');
         $originalName = $request->session()->get('xray_original_name');
         
-        if (!$path || !Storage::disk('public')->exists($path)) {
-            Log::error('X-ray file not found', ['path' => $path]);
+        if (!$path || $this->xrayExpired($uploadedAt) || !Storage::disk('private')->exists($path)) {
+            if ($path) Storage::disk('private')->delete($path);
+            $request->session()->forget(['xray_image_path', 'xray_uploaded_at', 'xray_original_name']);
+            Log::warning('X-ray missing or expired before inference');
             return redirect('/')->withErrors(['xray_image' => 'File X-ray tidak ditemukan.']);
         }
 
         // Ambil file path dan nama file
-        $fullPath = storage_path("app/public/{$path}");
+        $fullPath = Storage::disk('private')->path($path);
         $filename = basename($path);
-        $originalSymptoms = $request->input('symptoms', []);
-        
-        // Mapping gejala ke format Flask
-        $flaskSymptoms = [];
-        foreach ($originalSymptoms as $symptom) {
-            if (isset($this->symptomMapping[$symptom])) {
-                $mappedSymptom = $this->symptomMapping[$symptom];
-                if (!in_array($mappedSymptom, $flaskSymptoms)) {
-                    $flaskSymptoms[] = $mappedSymptom;
-                }
-            }
-        }
-
-        Log::info('Symptoms mapping', [
-            'original' => $originalSymptoms,
-            'mapped' => $flaskSymptoms
-        ]);
+        $originalSymptoms = $request->input('symptoms', []) ?? [];
+        $modelSymptoms = $originalSymptoms;
 
         try {
+            if (!config('services.model.token')) {
+                throw new \RuntimeException('MODEL_API_TOKEN belum dikonfigurasi.');
+            }
+
             // Siapkan multipart data dengan format yang benar
             $multipartData = [
                 [
@@ -114,7 +115,7 @@ class DiagnosisController extends Controller
             ];
 
             // Tambahkan setiap symptom sebagai field terpisah
-            foreach ($flaskSymptoms as $symptom) {
+            foreach ($modelSymptoms as $symptom) {
                 $multipartData[] = [
                     'name' => 'symptoms[]',
                     'contents' => $symptom
@@ -125,8 +126,9 @@ class DiagnosisController extends Controller
 
             // Kirim ke Flask API dengan timeout yang cukup
             $response = Http::timeout(60)
+                ->withHeader('X-Model-Token', config('services.model.token'))
                 ->asMultipart()
-                ->post('http://127.0.0.1:5000/predict', $multipartData);
+                ->post(rtrim(config('services.model.url'), '/').'/predict', $multipartData);
 
             Log::info('Flask API Response', [
                 'status' => $response->status(),
@@ -135,112 +137,94 @@ class DiagnosisController extends Controller
 
             if (!$response->successful()) {
                 Log::error('Flask API Error', [
-                    'status' => $response->status(),
-                    'body' => $response->body()
+                    'status' => $response->status()
                 ]);
                 throw new \Exception("Gagal menerima respon dari model Python. Status: " . $response->status());
             }
 
             $result = $response->json();
             
-            Log::info('Flask API Response Data', $result);
-
             // Validasi struktur response
-            if (!isset($result['diagnosis']) || !isset($result['probabilities'])) {
+            if (!isset($result['scores']) || !is_array($result['scores'])) {
                 throw new \Exception("Format response dari Flask API tidak sesuai");
             }
 
-            // Jika tidak ada diagnosis dengan threshold tinggi, ambil 3 teratas
-            $diagnosis = $result['diagnosis'];
-            if (empty($diagnosis)) {
-                $probabilities = $result['probabilities'];
-                arsort($probabilities);
-                $diagnosis = array_slice(array_keys($probabilities), 0, 3);
-                Log::info('No high-confidence diagnosis, using top 3', ['top3' => $diagnosis]);
+            $scores = $result['scores'];
+            foreach ($scores as $score) {
+                if (!is_numeric($score) || $score < 0 || $score > 1) {
+                    throw new \Exception("Skor keluaran model tidak valid");
+                }
             }
 
         } catch (\Exception $e) {
             Log::error('Diagnosis Processing Error', [
-                'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'symptoms' => $flaskSymptoms,
-                'path' => $path
+                'exception' => get_class($e)
             ]);
             
-            return back()->withErrors(['model' => 'Gagal melakukan prediksi: ' . $e->getMessage()]);
+            return back()->withErrors(['model' => 'Layanan model gagal memproses permintaan. Periksa konfigurasi atau coba lagi nanti.']);
         }
 
-        // Simpan ke database jika user login
-        $diagnosisId = null;
+        // Simpan secara atomik: jangan tampilkan alur tersimpan jika persistensi gagal.
         if (Auth::check()) {
             try {
-                Log::info('Saving to database for user: ' . Auth::id());
-                
-                $diagnosisRecord = Diagnosis::create([
-                    'user_id' => Auth::id(),
-                    'diagnosis_date' => now()->format('Y-m-d')
-                ]);
-                $diagnosisId = $diagnosisRecord->diagnosis_id; // Gunakan primary key yang benar
-
-                // Simpan hasil diagnosis (semua probabilitas, bukan hanya yang tinggi)
-                foreach ($result['probabilities'] as $label => $score) {
-                    DiagnosisLabel::create([
-                        'diagnosis_id' => $diagnosisId,
-                        'label_name' => $label,
-                        'label_cscore' => $score
+                DB::transaction(function () use ($result, $originalSymptoms) {
+                    $record = Diagnosis::create([
+                        'user_id' => Auth::user()->user_id,
+                        'diagnosis_date' => now()->toDateString()
                     ]);
-                }
 
-                // Simpan gejala asli yang dipilih user
-                foreach ($originalSymptoms as $symptom) {
-                    DiagnosisSymptom::create([
-                        'diagnosis_id' => $diagnosisId,
-                        'symptom_name' => $symptom
-                    ]);
-                }
-                
-                Log::info('Successfully saved to database');
-                
+                    foreach ($result['scores'] as $label => $score) {
+                        DiagnosisLabel::create([
+                            'diagnosis_id' => $record->diagnosis_id,
+                            'label_name' => $label,
+                            'label_cscore' => $score
+                        ]);
+                    }
+
+                    foreach ($originalSymptoms as $symptom) {
+                        DiagnosisSymptom::create([
+                            'diagnosis_id' => $record->diagnosis_id,
+                            'symptom_name' => $symptom
+                        ]);
+                    }
+                });
             } catch (\Exception $e) {
-                Log::error('Database Save Error', [
-                    'message' => $e->getMessage(),
-                    'file' => $e->getFile(),
-                    'line' => $e->getLine()
-                ]);
-                // Tetap lanjutkan ke tampilan hasil meskipun gagal save ke DB
+                Log::error('Model scores could not be saved', ['exception' => get_class($e)]);
+                return back()->withErrors(['model' => 'Skor model tidak dapat disimpan. Silakan coba lagi.']);
             }
         }
 
-        Log::info('=== Diagnosis Process Completed ===');
+        $labelsAtThreshold = array_keys(array_filter($scores, function ($score) {
+            return $score >= 0.5;
+        }));
 
-        // Debug path gambar
-        $publicPath = public_path('storage/' . $path);
-        $storageExists = Storage::disk('public')->exists($path);
-        $publicExists = file_exists($publicPath);
-        
-        Log::info('Image path debug', [
-            'session_path' => $path,
-            'storage_exists' => $storageExists,
-            'public_exists' => $publicExists,
-            'public_path' => $publicPath,
-            'asset_url' => asset('storage/' . $path)
-        ]);
-
-        // Tampilkan hasil ke view
         return view('result', [
-            'xrayPath' => $path,
-            'xrayUrl' => Storage::disk('public')->url($path), // Tambahkan URL langsung
-            'xrayOriginalName' => $originalName, // Tambahkan nama file asli
-            'diagnosis' => $diagnosis,
-            'probabilities' => $result['probabilities'],
+            'xrayUrl' => route('xray.view', ['filename' => basename($path)]),
+            'scores' => $scores,
+            'labelsAtThreshold' => $labelsAtThreshold,
             'selectedSymptoms' => $originalSymptoms
         ]);
     }
 
-    public function showResult()
+    public function viewXray(Request $request, string $filename)
     {
-        return view('result');
+        $path = $request->session()->get('xray_image_path');
+        $uploadedAt = $request->session()->get('xray_uploaded_at');
+
+        abort_unless(
+            $path && !$this->xrayExpired($uploadedAt)
+                && basename($path) === $filename && Storage::disk('private')->exists($path),
+            404
+        );
+
+        $mime = Storage::disk('private')->mimeType($path);
+        abort_unless(in_array($mime, ['image/jpeg', 'image/png'], true), 404);
+
+        return response()->file(Storage::disk('private')->path($path), [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function userHistory()
@@ -271,84 +255,6 @@ class DiagnosisController extends Controller
             'view' => $view,
             'user' => $user,
             'diagnoses' => $diagnoses
-        ]);
-    }
-
-    public function testFunctional()
-    {
-        $start = microtime(true);
-
-        // Simulasi upload file X-ray
-        $imagePath = storage_path('app/public/sample_1.png');
-        if (!file_exists($imagePath)) {
-            return "Gagal: Gambar contoh tidak ditemukan di storage/public/sample_xray.jpg";
-        }
-
-        $image = new \Illuminate\Http\UploadedFile(
-            $imagePath,
-            'sample_1.png',
-            'image/jpeg',
-            null,
-            true
-        );
-
-        // Simulasi gejala
-        $symptoms = ['Batuk', 'Sesak Napas', 'Demam'];
-
-        // Kirim ke API Flask
-        $response = Http::asMultipart()->post('http://127.0.0.1:5000/predict', [
-            [
-                'name'     => 'xray_image',
-                'contents' => fopen($imagePath, 'r'),
-                'filename' => 'sample_1.png',
-            ],
-            [
-                'name'     => 'symptoms[]',
-                'contents' => 'Batuk',
-            ],
-            [
-                'name'     => 'symptoms[]',
-                'contents' => 'Sesak Napas',
-            ],
-            [
-                'name'     => 'symptoms[]',
-                'contents' => 'Demam',
-            ],
-        ]);
-
-
-        $duration = round((microtime(true) - $start), 3);
-
-        if ($response->failed()) {
-            return "Gagal: API tidak merespons.";
-        }
-
-        $data = $response->json();
-
-        // Simpan ke CSV
-        $records = [];
-        foreach ($data['probabilities'] as $label => $score) {
-            $records[] = [
-                'File' => 'sample_1.png',
-                'Gejala' => implode(', ', $symptoms),
-                'Penyakit' => $label,
-                'Skor (%)' => round($score * 100, 2)
-            ];
-        }
-
-        $csvPath = storage_path('app/public/test-functional-result.csv');
-        $handle = fopen($csvPath, 'w');
-        fputcsv($handle, ['File', 'Gejala', 'Penyakit', 'Skor (%)']);
-        foreach ($records as $row) {
-            fputcsv($handle, $row);
-        }
-        fclose($handle);
-
-
-        return view('test.functional', [
-            'duration' => $duration,
-            'symptoms' => $symptoms,
-            'response' => $data
         ]);
     }
 

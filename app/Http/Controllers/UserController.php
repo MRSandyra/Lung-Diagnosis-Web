@@ -13,7 +13,7 @@ class UserController extends Controller
     {
         $user = Auth::user();
 
-        $diagnoses = Diagnosis::where('user_id', $user->id)
+        $diagnoses = Diagnosis::where('user_id', $user->user_id)
             ->with(['labels', 'symptoms'])
             ->orderByDesc('diagnosis_date')
             ->get();

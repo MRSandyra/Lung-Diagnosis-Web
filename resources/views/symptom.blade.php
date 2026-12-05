@@ -114,7 +114,8 @@
 <body>
     <div class="gejala-card">
         <div class="header-box">
-            <h5>Silakan pilih gejala yang dirasakan</h5>
+            <h5>Pilih fitur yang akan dikirim ke model</h5>
+            <p>Masukan mengikuti nama fitur model. Pemetaan ini belum divalidasi terhadap data pelatihan. Prototipe riset, bukan alat diagnosis.</p>
         </div>
 
         <form action="{{ url('/diagnosis') }}" method="POST" class="form-container">
@@ -122,61 +123,65 @@
             <div class="row">
                 <div class="col-md-4 checkbox-column">
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="batuk">
+                        <input type="checkbox" name="symptoms[]" value="Batuk">
                         Batuk
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="sesak_napas">
+                        <input type="checkbox" name="symptoms[]" value="Sesak_napas">
                         Sesak Napas
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="nyeri_dada">
+                        <input type="checkbox" name="symptoms[]" value="Nyeri_dada">
                         Nyeri Dada
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="demam">
+                        <input type="checkbox" name="symptoms[]" value="Demam">
                         Demam
                     </label>
                 </div>
                 <div class="col-md-4 checkbox-column">
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="lemas">
-                        Lemas
+                        <input type="checkbox" name="symptoms[]" value="Wheezing">
+                        Mengi (wheezing)
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="batuk_berdahak">
-                        Batuk Berdahak
+                        <input type="checkbox" name="symptoms[]" value="Sianosis">
+                        Kebiruan (sianosis)
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="penurunan_bb">
-                        Penurunan Berat Badan
+                        <input type="checkbox" name="symptoms[]" value="Penurunan_suara_napas">
+                        Penurunan suara napas
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="mual">
-                        Mual
+                        <input type="checkbox" name="symptoms[]" value="Palpitasi">
+                        Palpitasi
                     </label>
                 </div>
                 <div class="col-md-4 checkbox-column">
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="berkeringat_malam">
-                        Berkeringat di Malam Hari
+                        <input type="checkbox" name="symptoms[]" value="Edema">
+                        Edema
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="batuk_darah">
+                        <input type="checkbox" name="symptoms[]" value="Kelelahan_penurunan_bb">
+                        Kelelahan / penurunan berat badan (fitur gabungan model)
+                    </label>
+                    <label>
+                        <input type="checkbox" name="symptoms[]" value="Batuk_darah">
                         Batuk Berdarah
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="dada_tertekan">
-                        Dada Tertekan
+                        <input type="checkbox" name="symptoms[]" value="Suara_usus_dada">
+                        Suara usus terdengar di dada
                     </label>
                     <label>
-                        <input type="checkbox" name="symptoms[]" value="napas_cepat">
-                        Napas Cepat
+                        <input type="checkbox" name="symptoms[]" value="Kembung_perut">
+                        Kembung perut
                     </label>
                 </div>
             </div>
             <div class="clearfix">
-                <button type="submit" class="submit-btn">Lanjutkan Diagnosis</button>
+                <button type="submit" class="submit-btn">Lihat skor keluaran model</button>
             </div>
         </form>
     </div>
