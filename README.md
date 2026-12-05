@@ -18,7 +18,9 @@ Model menerima citra 224×224 RGB dan 13 fitur gejala, lalu mengembalikan skor u
 
 Berkas `evaluation_results.csv` berisi 44 skor keluaran: 11 label untuk masing-masing dari empat citra contoh (`1.png`–`4.png`) dengan kombinasi gejala yang ditentukan dalam `evaluate_model.py`. Ini menunjukkan bahwa skrip contoh menghasilkan keluaran untuk citra-citra tersebut; ini **bukan** evaluasi kinerja diagnostik.
 
-Nilai AUC 0,7586 berasal dari notebook Jupyter yang digunakan untuk menghasilkan model, menurut informasi proyek. Notebook tersebut tidak disertakan di repositori ini, sehingga kode evaluasi, label acuan, pembagian data, dan hasil eksekusinya belum dapat diperiksa atau direproduksi dari artefak yang tersedia. Karena itu, nilai tersebut **belum dapat diverifikasi secara independen di repositori ini** dan bukan bukti validasi klinis. Untuk menelusurinya, sertakan notebook beserta sumber data/label uji yang boleh dibagikan, pembagian data, dan keluaran metriknya; evaluasi klinis tetap memerlukan validasi terpisah.
+Notebook pelatihan [Model.ipynb](Model.ipynb) beserta output selnya kini disertakan. Output tersimpan melaporkan AUC validasi fase kedua **0,7586**. Notebook membagi 441 sampel menjadi 352 data latih dan 89 validasi (80/20), dengan stratifikasi berdasarkan jumlah label positif per sampel. Kode memakai `tf.keras.metrics.AUC(multi_label=True)` dan memantau `val_auc` untuk early stopping/checkpoint; evaluasi akhir tetap memakai split validasi yang sama. Analisis per-label memakai `roc_auc_score` dan melaporkan mean AUC **0,7587**.
+
+Angka itu kini dapat ditelusuri ke kode dan output notebook, tetapi merupakan **hasil validasi internal**, bukan hasil uji independen. Notebook merujuk dataset di Google Drive, yang tidak disertakan; pembagian juga tidak menunjukkan pemisahan berdasarkan pasien, dan beberapa label hanya memiliki 1–4 sampel positif pada validasi. Output mencatat mean recall 0,3385 dan mean F1 0,3630. AUC mengukur pemisahan/ranking pada data evaluasi, bukan kalibrasi probabilitas. Karena itu, angka ini tidak membuktikan kesiapan klinis dan skor aplikasi tetap tidak boleh disebut probabilitas klinis.
 
 ## Persyaratan
 
