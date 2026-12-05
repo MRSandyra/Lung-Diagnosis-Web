@@ -18,7 +18,7 @@ Model menerima citra 224×224 RGB dan 13 fitur gejala, lalu mengembalikan skor u
 
 Berkas `evaluation_results.csv` berisi 44 skor keluaran: 11 label untuk masing-masing dari empat citra contoh (`1.png`–`4.png`) dengan kombinasi gejala yang ditentukan dalam `evaluate_model.py`. Ini menunjukkan bahwa skrip contoh menghasilkan keluaran untuk citra-citra tersebut; ini **bukan** evaluasi kinerja diagnostik.
 
-Repositori tidak menyertakan label acuan/ground truth untuk citra uji, pembagian data latih-validasi-uji, protokol evaluasi, maupun laporan metrik yang dapat direproduksi. Angka AUC 0,7586 hanya muncul pada nama berkas model; tanpa artefak dan metodologi pendukung, angka tersebut **belum dapat diverifikasi** dan tidak boleh ditafsirkan sebagai bukti akurasi klinis. Untuk mengklaim kinerja, diperlukan evaluasi pada data uji independen berlabel dengan metodologi dan metrik yang dilaporkan secara transparan.
+Nilai AUC 0,7586 berasal dari notebook Jupyter yang digunakan untuk menghasilkan model, menurut informasi proyek. Notebook tersebut tidak disertakan di repositori ini, sehingga kode evaluasi, label acuan, pembagian data, dan hasil eksekusinya belum dapat diperiksa atau direproduksi dari artefak yang tersedia. Karena itu, nilai tersebut **belum dapat diverifikasi secara independen di repositori ini** dan bukan bukti validasi klinis. Untuk menelusurinya, sertakan notebook beserta sumber data/label uji yang boleh dibagikan, pembagian data, dan keluaran metriknya; evaluasi klinis tetap memerlukan validasi terpisah.
 
 ## Persyaratan
 
