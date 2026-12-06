@@ -1,8 +1,8 @@
-# Prototipe Riset Analisis Citra Rontgen Dada
+# Prototipe Integrasi Web–Model untuk Citra Rontgen Dada
 
-Proyek ini adalah prototipe riset untuk mengeksplorasi pemrosesan citra rontgen dada dan gejala menggunakan aplikasi web Laravel serta model multimodal DenseNet-169 melalui Flask.
+Proyek ini adalah prototipe integrasi web-model: aplikasi Laravel mengirim citra rontgen dada dan fitur gejala ke layanan model multimodal DenseNet-169 melalui Flask, lalu menampilkan skor keluaran model. Proyek ini mendemonstrasikan alur teknis antarkomponen; proyek ini belum membuktikan kinerja atau manfaat klinis model.
 
-> **Peringatan penggunaan:** Ini adalah **prototipe riset, bukan alat diagnosis**. Hasil model tidak divalidasi untuk penggunaan klinis, tidak boleh digunakan untuk mengambil keputusan medis, dan tidak menggantikan penilaian tenaga kesehatan. Skor keluaran bukan kepastian diagnosis.
+> **Batas penggunaan:** Ini adalah **prototipe integrasi, bukan alat diagnosis atau perangkat klinis tervalidasi**. Keluaran model tidak boleh digunakan untuk mengambil keputusan medis dan tidak menggantikan penilaian tenaga kesehatan. Skor keluaran bukan probabilitas klinis atau kepastian diagnosis.
 
 ## Isi proyek
 
@@ -14,13 +14,15 @@ Proyek ini adalah prototipe riset untuk mengeksplorasi pemrosesan citra rontgen 
 
 Model menerima citra 224×224 RGB dan 13 fitur gejala, lalu mengembalikan skor untuk 11 label. Antarmuka menandai skor ≥ 0,5 sebagai melewati ambang teknis; itu pengaturan implementasi, bukan ambang klinis tervalidasi, dan API hanya mengirimkan skor.
 
-## Bukti evaluasi yang tersedia
+## Cakupan dan batas evaluasi
 
 Berkas `evaluation_results.csv` berisi 44 skor keluaran: 11 label untuk masing-masing dari empat citra contoh (`1.png`–`4.png`) dengan kombinasi gejala yang ditentukan dalam `evaluate_model.py`. Ini menunjukkan bahwa skrip contoh menghasilkan keluaran untuk citra-citra tersebut; ini **bukan** evaluasi kinerja diagnostik.
 
-Notebook pelatihan [Model.ipynb](Model.ipynb) beserta output selnya kini disertakan. Output tersimpan melaporkan AUC validasi fase kedua **0,7586**. Notebook membagi 441 sampel menjadi 352 data latih dan 89 validasi (80/20), dengan stratifikasi berdasarkan jumlah label positif per sampel. Kode memakai `tf.keras.metrics.AUC(multi_label=True)` dan memantau `val_auc` untuk early stopping/checkpoint; evaluasi akhir tetap memakai split validasi yang sama. Analisis per-label memakai `roc_auc_score` dan melaporkan mean AUC **0,7587**.
+Notebook pelatihan [Model.ipynb](Model.ipynb) beserta output selnya disertakan sebagai artefak eksperimen model. Notebook melaporkan AUC pada split validasi internal. AUC adalah metrik pemisahan/ranking pada data evaluasi tertentu; angka ini bukan ukuran langsung mutu diagnosis, bukan probabilitas klinis, dan tidak menunjukkan kesiapan untuk penggunaan klinis.
 
-Angka itu kini dapat ditelusuri ke kode dan output notebook, tetapi merupakan **hasil validasi internal**, bukan hasil uji independen. Notebook merujuk dataset di Google Drive, yang tidak disertakan; pembagian juga tidak menunjukkan pemisahan berdasarkan pasien, dan beberapa label hanya memiliki 1–4 sampel positif pada validasi. Output mencatat mean recall 0,3385 dan mean F1 0,3630. AUC mengukur pemisahan/ranking pada data evaluasi, bukan kalibrasi probabilitas. Karena itu, angka ini tidak membuktikan kesiapan klinis dan skor aplikasi tetap tidak boleh disebut probabilitas klinis.
+Dataset yang dirujuk notebook berada di Google Drive dan tidak disertakan; pembagian yang tercatat juga tidak menunjukkan pemisahan berdasarkan pasien, dan beberapa label hanya memiliki 1–4 sampel positif pada validasi. Karena itu, hasil tersebut hanya menggambarkan eksperimen internal yang terbatas, tidak mengukur performa klinis, dan tidak dapat digunakan untuk mengklaim kualitas diagnosis.
+
+Validasi medis yang tepat memerlukan data independen yang representatif dan desain evaluasi yang sesuai dengan tujuan penggunaan, termasuk pemisahan pada tingkat pasien bila relevan serta metrik dan analisis yang ditentukan sebelumnya. Validasi tersebut belum tersedia di proyek ini.
 
 ## Persyaratan
 
@@ -136,7 +138,7 @@ Perintah ini menimpa `evaluation_results.csv`. Skrip memakai empat citra contoh 
 1. Unggah citra JPG/PNG (maksimum 5 MiB).
 2. Pilih fitur gejala yang dikirim tanpa penggabungan alias; nama masukan sesuai dengan daftar fitur kode model. Kesesuaian semantik terhadap data pelatihan belum terdokumentasi.
 3. Laravel meneruskan citra dan fitur ke Flask lokal di `http://127.0.0.1:5000/predict` menggunakan token internal.
-4. Antarmuka menampilkan skor keluaran model, bukan diagnosis atau probabilitas klinis.
+4. Antarmuka menampilkan skor keluaran model, bukan diagnosis atau probabilitas klinis. AUC eksperimen internal tidak ditampilkan sebagai ukuran kualitas diagnosis.
 
 Alamat layanan Flask dapat diatur melalui `MODEL_API_URL` pada `.env` Laravel.
 

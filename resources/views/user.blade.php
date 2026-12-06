@@ -261,7 +261,7 @@
                         </div>
                     @endforeach
                 </div>
-                <p class="text-muted mt-3">Riwayat ini berisi keluaran prototipe riset, bukan temuan atau diagnosis klinis.</p>
+                <p class="text-muted mt-3">Riwayat ini berisi keluaran teknis prototipe integrasi web-model, bukan temuan atau diagnosis klinis.</p>
             @endif
         @else
             <div class="text-center">

@@ -177,8 +177,8 @@
     <div class="result-box">
         <h5>Skor Keluaran Model</h5>
         <div class="alert alert-warning" role="alert">
-            <strong>Prototipe riset — bukan alat diagnosis.</strong>
-            Skor ini adalah keluaran model yang belum terbukti terkalibrasi sebagai probabilitas klinis.
+            <strong>Prototipe integrasi web-model — bukan alat diagnosis tervalidasi.</strong>
+            Skor ini adalah keluaran teknis model, belum terbukti terkalibrasi sebagai probabilitas klinis, dan bukan ukuran mutu diagnosis.
             Skor dan label tidak menunjukkan ada atau tidaknya penyakit, dan tidak boleh digunakan untuk keputusan medis.
         </div>
         @if(!empty($labelsAtThreshold))
@@ -248,7 +248,7 @@
         <div class="alert alert-warning">
             <h6><strong>Disclaimer:</strong></h6>
             <p class="mb-0"><small>
-                Proyek ini hanya prototipe riset, bukan alat diagnosis. Keluaran model belum divalidasi atau dikalibrasi untuk penggunaan klinis dan tidak boleh digunakan untuk keputusan medis. Hubungi tenaga kesehatan untuk penilaian kesehatan.
+                Proyek ini hanya prototipe integrasi web-model, bukan alat diagnosis tervalidasi. Keluaran model belum divalidasi atau dikalibrasi untuk penggunaan klinis dan tidak boleh digunakan untuk keputusan medis. Validasi medis memerlukan data independen dan desain evaluasi yang sesuai. Hubungi tenaga kesehatan untuk penilaian kesehatan.
             </small></p>
         </div>
     </div>

@@ -115,7 +115,7 @@
     <div class="gejala-card">
         <div class="header-box">
             <h5>Pilih fitur yang akan dikirim ke model</h5>
-            <p>Masukan mengikuti nama fitur model. Pemetaan ini belum divalidasi terhadap data pelatihan. Prototipe riset, bukan alat diagnosis.</p>
+            <p>Masukan mengikuti nama fitur model. Pemetaan ini belum divalidasi terhadap data pelatihan. Prototipe integrasi web-model ini bukan alat diagnosis tervalidasi.</p>
         </div>
 
         <form action="{{ url('/diagnosis') }}" method="POST" class="form-container">

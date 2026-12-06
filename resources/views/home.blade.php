@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prototipe Riset Citra Rontgen</title>
+  <title>Prototipe Integrasi Web-Model Citra Rontgen</title>
   <style>
     body {
       margin: 0;
@@ -322,7 +322,7 @@
       </div>
       
       <p class="info-text" style="margin-top: 10px;">Format: PNG atau JPG<br>Maksimum: 5 MB<br>Citra disimpan privat dan dihapus otomatis setelah 24 jam.</p>
-      <p class="info-text">Login diperlukan untuk mengunggah dan memproses citra. Prototipe riset, bukan alat diagnosis. Jangan gunakan hasilnya untuk keputusan medis.</p>
+      <p class="info-text">Login diperlukan untuk mengunggah dan memproses citra. Prototipe integrasi web-model, bukan alat diagnosis tervalidasi. Jangan gunakan hasilnya untuk keputusan medis.</p>
       <button type="submit" class="upload-btn" id="uploadBtn">Upload</button>
     </form>
   </div>
